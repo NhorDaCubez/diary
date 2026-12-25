@@ -1,0 +1,1839 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f1ede6">
+<title>My Diary</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ede9e2;
+    --paper: #fffdf9;
+    --surface-soft: #f8f5ee;
+    --surface: #faf8f3;
+    --surface-hover: #f4f0e8;
+    --ink: #26231f;
+    --ink-soft: #57524a;
+    --muted: #8a8379;
+    --placeholder: #b7afa3;
+    --line: rgba(38, 35, 31, 0.09);
+    --border: rgba(38, 35, 31, 0.08);
+    --border-strong: rgba(38, 35, 31, 0.14);
+    --scroll: #ddd6cb;
+    --accent: #2f5d50;
+    --accent-hover: #24493f;
+    --accent-soft: rgba(47, 93, 80, 0.12);
+    --gold: #e3b878;
+    --danger: #a6432f;
+    --danger-hover: #8f3827;
+    --glass: rgba(255, 253, 249, 0.86);
+    --glass-solid: #fffdf9;
+    --bg-radial-1: #f0e9df;
+    --bg-radial-2: #e5ebe6;
+    --bg-glow: rgba(255, 255, 255, 0.55);
+    --editor-size: 20px;
+    --editor-leading: 1.85;
+    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-writing: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+    --radius: 24px;
+    --shadow: 0 30px 70px -28px rgba(44, 38, 29, 0.25), 0 6px 18px -10px rgba(44, 38, 29, 0.08);
+  }
+  body[data-theme="sepia"] {
+    --bg: #e8dcc8; --paper: #f7ecd9; --surface-soft: #f1e3cd; --surface: #f4e7d3; --surface-hover: #eadcc5;
+    --ink: #3a2e22; --ink-soft: #685746; --muted: #927f69; --placeholder: #b5a28c;
+    --line: rgba(58, 46, 34, 0.1); --border: rgba(58, 46, 34, 0.09); --border-strong: rgba(58, 46, 34, 0.18);
+    --scroll: #cfbda4; --accent: #8a5a34; --accent-hover: #714428; --accent-soft: rgba(138, 90, 52, 0.12);
+    --gold: #c99655; --glass: rgba(247, 236, 217, 0.88); --glass-solid: #f7ecd9;
+    --bg-radial-1: #f0e2cc; --bg-radial-2: #e3d3bb; --bg-glow: rgba(255, 248, 235, 0.35);
+  }
+  body[data-theme="night"] {
+    --bg: #141917; --paper: #1e2522; --surface-soft: #242d29; --surface: #222b27; --surface-hover: #2c3732;
+    --ink: #e9e5dd; --ink-soft: #b7b1a7; --muted: #8e938c; --placeholder: #6d756e;
+    --line: rgba(255, 255, 255, 0.08); --border: rgba(255, 255, 255, 0.08); --border-strong: rgba(255, 255, 255, 0.16);
+    --scroll: #3b4742; --accent: #74a894; --accent-hover: #8cbba8; --accent-soft: rgba(116, 168, 148, 0.14);
+    --gold: #c7a56a; --glass: rgba(30, 37, 34, 0.88); --glass-solid: #1e2522;
+    --bg-radial-1: #1c2622; --bg-radial-2: #17201d; --bg-glow: rgba(116, 168, 148, 0.06);
+    --shadow: 0 30px 70px -28px rgba(0, 0, 0, 0.55), 0 6px 18px -10px rgba(0, 0, 0, 0.3);
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font-ui);
+    background:
+      radial-gradient(900px 520px at 12% 0%, var(--bg-glow) 0%, rgba(255, 255, 255, 0) 60%),
+      linear-gradient(145deg, var(--bg-radial-1), var(--bg-radial-2));
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  [hidden] { display: none !important; }
+  .app {
+    width: 100%; max-width: 980px; margin: 0 auto;
+    height: 100vh; height: 100dvh; padding: 22px 24px;
+    display: flex; flex-direction: column; position: relative; z-index: 1;
+  }
+  .shell { display: flex; flex: 1; min-height: 0; position: relative; }
+
+  /* Drawer menu */
+  .menu-backdrop {
+    position: fixed; inset: 0; background: rgba(18, 30, 26, 0.38);
+    z-index: 20; opacity: 0; pointer-events: none; will-change: opacity;
+    transition: opacity 0.16s ease;
+  }
+  .menu-backdrop.open { opacity: 1; pointer-events: auto; }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 300px; height: 100vh; height: 100dvh;
+    display: flex; flex-direction: column;
+    background: linear-gradient(180deg, #24463c 0%, #1d382f 100%);
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 0 24px 24px 0;
+    box-shadow: 24px 0 70px -28px rgba(15, 28, 24, 0.55);
+    z-index: 25; transform: translateX(-100%); will-change: transform;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+  }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-header {
+    padding: 22px 24px 22px 82px; border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .sidebar-header h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; color: #f8f4ec; }
+  .sidebar-header p { font-size: 11.5px; color: rgba(248, 244, 236, 0.55); margin-top: 5px; }
+  .menu-list {
+    flex: 1; overflow-y: auto; overflow-x: hidden; padding: 16px 12px;
+    scrollbar-width: thin; scrollbar-color: rgba(249, 246, 239, 0.24) transparent;
+  }
+  .menu-item {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    padding: 12px 14px; margin: 2px 0; border: none; border-radius: 12px;
+    background: none; color: rgba(248, 244, 236, 0.8);
+    font-family: inherit; font-size: 13.5px; font-weight: 500;
+    text-align: left; cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .menu-item:hover { background: rgba(255, 255, 255, 0.07); color: #fffdf8; }
+  .menu-item.active { background: rgba(255, 255, 255, 0.11); color: #fffdf8; }
+  .menu-item .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: rgba(248, 244, 236, 0.35); flex-shrink: 0;
+    transition: background 0.15s ease, box-shadow 0.15s ease;
+  }
+  .menu-item:hover .dot { background: rgba(248, 244, 236, 0.65); }
+  .menu-item.active .dot { background: var(--gold); box-shadow: 0 0 0 3px rgba(227, 184, 120, 0.15); }
+  .menu-divider { height: 1px; background: rgba(255, 255, 255, 0.09); margin: 10px 14px; }
+  #entriesPanel { display: none; padding: 2px 8px 8px 16px; }
+  #entriesPanel .menu-item { padding: 10px 10px 10px 12px; font-size: 12.5px; }
+  .entries-search-wrap { padding: 2px 0 6px; }
+  #entrySearch {
+    width: 100%; padding: 8px 10px; border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(0, 0, 0, 0.12);
+    color: #f5f1e9; font-family: inherit; font-size: 11.5px; outline: none;
+  }
+  #entrySearch::placeholder { color: rgba(248, 244, 236, 0.38); }
+  #entrySearch:focus { border-color: rgba(227, 184, 120, 0.55); background: rgba(0, 0, 0, 0.18); }
+  .entries-empty { padding: 12px 14px; font-size: 12px; color: rgba(248, 244, 236, 0.45); }
+  .entry-text { flex: 1; min-width: 0; }
+  .entry-date { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .entry-snippet {
+    display: block; max-width: 100%;
+    margin-top: 2px; font-size: 10.5px; color: rgba(248, 244, 236, 0.4);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .entry-delete {
+    flex-shrink: 0; width: 26px; height: 26px; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    border: none; border-radius: 8px; background: transparent;
+    color: rgba(248, 244, 236, 0.45); cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .entry-delete:hover { background: rgba(255, 255, 255, 0.1); color: #ffb4a6; }
+  .entry-delete:active { transform: scale(0.94); }
+  .entry-delete svg { width: 14px; height: 14px; display: block; }
+  .menu-preferences {
+    flex-shrink: 0; padding: 10px 20px 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    display: grid; grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 10px; align-items: center;
+  }
+  .menu-preferences label {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: rgba(248, 244, 236, 0.42);
+  }
+  .menu-preferences select {
+    width: 100%; min-width: 0; padding: 6px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.13); border-radius: 9px;
+    background-color: rgba(255, 255, 255, 0.06); color: #f2eee6;
+    font-family: inherit; font-size: 11.5px; cursor: pointer; color-scheme: dark;
+  }
+  .menu-preferences select:focus { outline: 2px solid rgba(227, 184, 120, 0.55); outline-offset: 1px; }
+  .menu-preferences select:disabled { opacity: 0.42; cursor: not-allowed; }
+  .menu-bottom {
+    flex-shrink: 0; padding: 8px 12px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .menu-footer {
+    padding: 8px 14px 18px; font-size: 10.5px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: rgba(248, 244, 236, 0.38);
+  }
+
+  /* About + writing views */
+  .writing-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .about-view {
+    flex: 1; min-height: 0; overflow-y: auto; padding: 42px 46px 34px;
+    display: flex; flex-direction: column;
+  }
+  .about-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 28px; }
+  .about-eyebrow {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  .about-eyebrow::before { content: ""; width: 24px; height: 1px; background: var(--gold); }
+  .about-title {
+    max-width: 560px; font-family: var(--font-writing);
+    font-size: clamp(32px, 4vw, 46px); font-weight: 400;
+    line-height: 1.12; letter-spacing: -0.02em; color: var(--ink);
+  }
+  .about-lead { max-width: 640px; margin-top: 16px; font-size: 14.5px; line-height: 1.75; color: var(--ink-soft); }
+  .about-close {
+    flex-shrink: 0; padding: 10px 16px;
+    border: 1px solid var(--border-strong); border-radius: 999px;
+    background: transparent; color: var(--ink);
+    font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.02em;
+    cursor: pointer; transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+  }
+  .about-close:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+  .about-close:active { transform: scale(0.98); }
+  .about-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 32px; }
+  .about-card {
+    padding: 20px 20px 22px; border: 1px solid var(--border); border-radius: 16px;
+    background: var(--surface-soft);
+  }
+  .about-card h3 { font-size: 12.5px; font-weight: 600; letter-spacing: 0.01em; color: var(--ink); margin-bottom: 8px; }
+  .about-card p { font-size: 12.5px; line-height: 1.68; color: var(--ink-soft); }
+  .about-note {
+    max-width: 760px; margin-top: 22px; padding: 15px 18px;
+    border-left: 2px solid var(--gold); border-radius: 0 12px 12px 0;
+    background: rgba(227, 184, 120, 0.09);
+    font-size: 12.5px; line-height: 1.68; color: var(--ink-soft);
+  }
+  .about-note strong { color: var(--ink); font-weight: 600; }
+  .about-bottom {
+    margin-top: auto; padding-top: 30px; display: flex; justify-content: space-between;
+    align-items: center; gap: 12px; color: var(--muted); font-size: 11.5px; letter-spacing: 0.02em;
+  }
+  .about-view::-webkit-scrollbar { width: 10px; }
+  .about-view::-webkit-scrollbar-thumb, .editor::-webkit-scrollbar-thumb, .about-view::-webkit-scrollbar-thumb {
+    background: var(--scroll); border: 3px solid var(--paper); border-radius: 999px;
+  }
+
+  .main {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+    background: var(--paper); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .topbar {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+    padding: 26px 46px 22px; border-bottom: 1px solid var(--line); flex-shrink: 0;
+  }
+  .date-wrap { grid-column: 2; text-align: center; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+  .date {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--ink-soft); opacity: 0.82; white-space: nowrap;
+  }
+  .date-pick-wrap { position: relative; display: inline-flex; margin-top: 5px; border-radius: 6px; }
+  .date-pick-btn {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 5px;
+    font-size: 10.5px; font-weight: 500; letter-spacing: 0.03em; color: var(--muted);
+  }
+  .date-pick-btn svg { width: 11px; height: 11px; }
+  .date-pick-wrap:hover .date-pick-btn { color: var(--ink-soft); }
+  .date-pick-wrap:focus-within .date-pick-btn { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .date-picker-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .editor {
+    flex: 1; width: 100%; min-height: 0; resize: none; border: none; outline: none;
+    background: transparent; padding: 38px 46px 30px;
+    font-family: var(--font-writing);
+    font-size: var(--editor-size); line-height: var(--editor-leading);
+    color: var(--ink); caret-color: var(--accent);
+  }
+  .editor::placeholder { color: var(--placeholder); font-style: italic; opacity: 0.8; }
+  .editor:focus { outline: none; }
+  .editor::-webkit-scrollbar { width: 10px; }
+  .footer {
+    padding: 14px 46px 18px; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    flex-shrink: 0; color: var(--muted); font-size: 11.5px; letter-spacing: 0.02em;
+  }
+  .footer-meta { display: flex; align-items: center; gap: 14px; }
+  .status { font-weight: 500; }
+  .word-count { color: var(--muted); white-space: nowrap; }
+  .privacy-note { color: var(--muted); white-space: nowrap; }
+  .privacy-note::before {
+    content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent); opacity: 0.65; margin-right: 7px; vertical-align: 1px;
+  }
+  #btnMenu {
+    position: fixed; top: 20px; left: 20px; width: 44px; height: 44px; padding: 0;
+    z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    background: var(--glass); border: 1px solid var(--border-strong);
+    border-radius: 14px; box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.35);
+    cursor: pointer; transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  #btnMenu:hover { background: var(--glass-solid); box-shadow: 0 14px 32px -16px rgba(0, 0, 0, 0.42); }
+  #btnMenu:active { transform: scale(0.96); }
+  #btnMenu .menu-line {
+    display: block; width: 20px; height: 2px; border-radius: 999px; background: var(--ink);
+    transition: transform 0.16s ease, opacity 0.12s ease, background-color 0.18s ease;
+  }
+  #btnMenu.open {
+    background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.16); box-shadow: none;
+  }
+  #btnMenu.open .menu-line { background: #f6f2ea; }
+  #btnMenu.open .menu-line:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  #btnMenu.open .menu-line:nth-child(2) { opacity: 0; transform: scaleX(0); }
+  #btnMenu.open .menu-line:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+  .focus-exit {
+    position: fixed; top: 18px; right: 18px; z-index: 1500;
+    padding: 9px 14px; border-radius: 999px;
+    border: 1px solid var(--border-strong); background: var(--glass); color: var(--ink);
+    font-family: inherit; font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em;
+    box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.35); cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+  }
+  .focus-exit:hover { background: var(--glass-solid); }
+  .focus-exit:active { transform: scale(0.97); }
+  .topbar-actions { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 8px; }
+  .btn-primary {
+    padding: 11px 20px; border: none; border-radius: 999px;
+    background: var(--accent); color: #fff;
+    font-family: inherit; font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em;
+    cursor: pointer; box-shadow: 0 12px 24px -12px rgba(0, 0, 0, 0.35);
+    transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  body[data-theme="night"] .btn-primary { color: #12211c; }
+  .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); box-shadow: 0 14px 28px -12px rgba(0, 0, 0, 0.4); }
+  .btn-primary:active { transform: translateY(0) scale(0.98); }
+  .btn-secondary {
+    padding: 10px 16px; border: 1px solid var(--border-strong); border-radius: 999px;
+    background: transparent; color: var(--ink);
+    font-family: inherit; font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em;
+    cursor: pointer; transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+  }
+  .btn-secondary:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+  .btn-secondary:active { transform: scale(0.98); }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 3000;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    background: rgba(18, 30, 26, 0.46);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 0.16s ease, visibility 0.16s ease;
+  }
+  .modal-backdrop.open { opacity: 1; visibility: visible; pointer-events: auto; }
+  .modal-card {
+    width: 100%; max-width: 400px; padding: 26px;
+    background: var(--paper); border: 1px solid var(--border); border-radius: 22px;
+    box-shadow: 0 30px 70px -24px rgba(15, 20, 18, 0.55);
+    transform: translateY(10px) scale(0.98);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .modal-card.modal-card-wide { max-width: 440px; }
+  .modal-backdrop.open .modal-card { transform: translateY(0) scale(1); }
+  .modal-eyebrow {
+    margin-bottom: 10px; font-size: 10px; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  .modal-card h3 {
+    font-family: var(--font-writing); font-size: 26px; font-weight: 400;
+    line-height: 1.2; letter-spacing: -0.01em; color: var(--ink);
+  }
+  .modal-card p { margin-top: 10px; font-size: 13px; line-height: 1.65; color: var(--ink-soft); }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+  .modal-btn {
+    padding: 10px 16px; border: 1px solid transparent; border-radius: 999px;
+    font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: 0.02em;
+    cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  }
+  .modal-btn:active { transform: scale(0.98); }
+  .modal-btn-ghost { background: transparent; border-color: var(--border-strong); color: var(--ink); }
+  .modal-btn-ghost:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+  .modal-btn-primary { background: var(--accent); color: #fff; }
+  body[data-theme="night"] .modal-btn-primary { color: #12211c; }
+  .modal-btn-primary:hover { background: var(--accent-hover); }
+  .modal-btn-danger { background: var(--danger); color: #fff; box-shadow: 0 10px 22px -12px rgba(166, 67, 47, 0.55); }
+  .modal-btn-danger:hover { background: var(--danger-hover); }
+  .scope-toggle {
+    display: inline-flex; gap: 4px; margin-top: 18px; padding: 4px;
+    background: var(--surface-soft); border: 1px solid var(--border); border-radius: 12px;
+  }
+  .scope-btn {
+    padding: 7px 13px; border: none; border-radius: 9px; background: transparent;
+    color: var(--muted); font-family: inherit; font-size: 11.5px; font-weight: 600;
+    cursor: pointer; transition: background 0.15s ease, color 0.15s ease;
+  }
+  .scope-btn.active { background: var(--paper); color: var(--ink); box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.2); }
+  .export-options { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+  .export-option {
+    display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px;
+    text-align: left; cursor: pointer; border: 1px solid var(--border); border-radius: 14px;
+    background: var(--surface); color: var(--ink); font-family: inherit;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  }
+  .export-option:hover { background: var(--surface-hover); border-color: var(--accent); transform: translateY(-1px); }
+  .export-option:active { transform: translateY(0) scale(0.99); }
+  .export-format {
+    width: 40px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    border-radius: 10px; background: var(--accent); color: #fff;
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.05em;
+  }
+  body[data-theme="night"] .export-format { color: #12211c; }
+  .export-option strong { display: block; font-size: 12.5px; font-weight: 600; }
+  .export-option small { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); }
+  .export-hint { margin-top: 12px !important; font-size: 11px !important; color: var(--muted) !important; }
+  /* Auth / lock screen */
+  .auth-screen {
+    position: fixed; inset: 0; z-index: 4000;
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .auth-card {
+    width: 100%; max-width: 420px; padding: 34px 32px 30px;
+    background: var(--paper); border: 1px solid var(--border); border-radius: 26px;
+    box-shadow: var(--shadow);
+  }
+  .auth-lock {
+    width: 44px; height: 44px; margin-bottom: 20px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--accent); color: #fff; box-shadow: 0 12px 24px -14px rgba(0, 0, 0, 0.45);
+  }
+  body[data-theme="night"] .auth-lock { color: #12211c; }
+  .auth-lock svg { width: 20px; height: 20px; }
+  .auth-eyebrow {
+    margin-bottom: 10px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  .auth-title {
+    font-family: var(--font-writing); font-size: clamp(30px, 5vw, 38px);
+    font-weight: 400; line-height: 1.12; letter-spacing: -0.02em; color: var(--ink);
+  }
+  .auth-sub { margin-top: 12px; font-size: 13px; line-height: 1.65; color: var(--ink-soft); }
+  .auth-field { margin-top: 18px; }
+  .auth-label {
+    display: block; margin-bottom: 7px; font-size: 10.5px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft);
+  }
+  .password-wrap { position: relative; }
+  .auth-input {
+    width: 100%; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid var(--border-strong); background: var(--surface-soft);
+    color: var(--ink); font-family: inherit; font-size: 14px; outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+  .password-wrap .auth-input { padding-right: 68px; }
+  .auth-input::placeholder { color: var(--placeholder); }
+  .auth-input:focus { border-color: var(--accent); background: var(--paper); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .auth-input:disabled { opacity: 0.6; }
+  .show-pass {
+    position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+    padding: 6px 8px; border: none; border-radius: 8px; background: transparent;
+    color: var(--accent); font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .show-pass:hover { background: var(--surface-hover); }
+  .auth-error { min-height: 18px; margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--danger); }
+  .auth-submit {
+    width: 100%; margin-top: 8px; padding: 13px 18px; border: none; border-radius: 999px;
+    background: var(--accent); color: #fff; font-family: inherit; font-size: 13px; font-weight: 600;
+    letter-spacing: 0.02em; cursor: pointer; box-shadow: 0 12px 24px -14px rgba(0, 0, 0, 0.45);
+    transition: background 0.18s ease, transform 0.18s ease, opacity 0.18s ease;
+  }
+  body[data-theme="night"] .auth-submit { color: #12211c; }
+  .auth-submit:hover { background: var(--accent-hover); transform: translateY(-1px); }
+  .auth-submit:active { transform: translateY(0) scale(0.99); }
+  .auth-submit:disabled { opacity: 0.65; cursor: wait; transform: none; }
+  .auth-note { margin-top: 16px; font-size: 11.5px; line-height: 1.65; color: var(--muted); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; z-index: 5000;
+    padding: 11px 18px; border-radius: 999px;
+    background: #203c33; color: #f9f6ef; font-size: 12.5px; font-weight: 500; letter-spacing: 0.01em;
+    box-shadow: 0 16px 36px -16px rgba(18, 30, 26, 0.5);
+    opacity: 0; pointer-events: none; transform: translate(-50%, 16px);
+    transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.success { background: #2f5d50; }
+  .toast.info { background: #2c3532; }
+
+  /* Focus mode */
+  body.focus-mode .topbar,
+  body.focus-mode .footer,
+  body.focus-mode #btnMenu { display: none !important; }
+  body.focus-mode .editor { max-width: 760px; width: 100%; margin: 0 auto; padding: 70px 44px 48px; }
+  body.focus-mode .about-view { padding-top: 72px; }
+
+  @media (max-width: 700px) {
+    .app { padding: 14px; }
+    .main { border-radius: 20px; }
+    .topbar {
+      display: flex; grid-template-columns: none; justify-content: space-between;
+      align-items: center; gap: 10px; padding: 22px 20px 18px 64px;
+    }
+    .date-wrap { flex: 1; align-items: flex-start; text-align: left; }
+    .date { font-size: 10px; letter-spacing: 0.07em; white-space: normal; line-height: 1.5; }
+    .topbar-actions { flex-shrink: 0; gap: 6px; }
+    .btn-primary { padding: 10px 13px; font-size: 11.5px; }
+    .btn-secondary { padding: 9px 11px; font-size: 11.5px; }
+    .editor { padding: 28px 24px 24px; font-size: calc(var(--editor-size) - 2px); }
+    .footer { padding: 13px 24px 16px; font-size: 11px; }
+    .footer-meta { gap: 8px; }
+    .privacy-note { display: none; }
+    .sidebar { width: 280px; }
+    .sidebar-header { padding-left: 78px; }
+    #btnMenu { top: 14px; left: 14px; width: 40px; height: 40px; }
+    .about-view { padding: 72px 22px 24px; }
+    .about-top { flex-direction: column; align-items: flex-start; gap: 16px; }
+    .about-title { font-size: 32px; }
+    .about-grid { grid-template-columns: 1fr; margin-top: 24px; }
+    .about-bottom { padding-top: 24px; }
+    .auth-screen { padding: 14px; }
+    .auth-card { padding: 26px 22px 24px; border-radius: 22px; }
+    .modal-card { padding: 24px 20px; border-radius: 20px; }
+    .focus-exit { top: 12px; right: 12px; }
+    body.focus-mode .editor { padding: 68px 24px 32px; }
+  }
+</style>
+</head>
+<body>
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-lock" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none"></circle></svg>
+    </div>
+    <div class="auth-eyebrow" id="authEyebrow">Private by design</div>
+    <h1 class="auth-title" id="authTitle">Create your private diary</h1>
+    <p class="auth-sub" id="authSub">Set a passcode to encrypt your entries on this device. No account, no cloud, no network.</p>
+
+    <div class="auth-field">
+      <label class="auth-label" for="passInput" id="passLabel">Create passcode</label>
+      <div class="password-wrap">
+        <input class="auth-input" id="passInput" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="At least 6 characters">
+        <button class="show-pass" id="togglePass" type="button" aria-label="Show passcode">Show</button>
+      </div>
+    </div>
+
+    <div class="auth-field" id="confirmGroup">
+      <label class="auth-label" for="passConfirm">Confirm passcode</label>
+      <input class="auth-input" id="passConfirm" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="Type it again">
+    </div>
+
+    <p class="auth-error" id="authError" role="alert" aria-live="assertive"></p>
+    <button class="auth-submit" id="authSubmit" type="button">Create diary</button>
+    <p class="auth-note" id="authNote">Your passcode never leaves this device. If you forget it, entries cannot be recovered unless you exported a backup.</p>
+  </div>
+</div>
+
+<button id="btnMenu" type="button" aria-label="Toggle menu" aria-expanded="false" hidden>
+  <span class="menu-line"></span>
+  <span class="menu-line"></span>
+  <span class="menu-line"></span>
+</button>
+<button class="focus-exit" id="btnExitFocus" type="button" hidden>Exit focus</button>
+
+<div class="app" id="app" hidden>
+  <div class="shell">
+    <div class="menu-backdrop" id="menuBackdrop"></div>
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>Menu</h2>
+        <p>Tap an option below</p>
+      </div>
+      <div class="menu-list">
+        <button class="menu-item" id="menuEntries" type="button">
+          <div class="dot"></div><span>Entries</span>
+        </button>
+        <div id="entriesPanel">
+          <div class="entries-search-wrap">
+            <input id="entrySearch" type="search" placeholder="Search entries…" aria-label="Search entries" autocomplete="off">
+          </div>
+          <div class="entries" id="entries"></div>
+        </div>
+        <div class="menu-divider"></div>
+        <button class="menu-item" id="menuNew" type="button">
+          <div class="dot"></div><span>New entry</span>
+        </button>
+        <div class="menu-divider"></div>
+        <button class="menu-item" id="menuFocus" type="button">
+          <div class="dot"></div><span>Focus mode</span>
+        </button>
+      </div>
+
+      <div class="menu-preferences" aria-label="Preferences">
+        <label for="themeSelect">Theme</label>
+        <select id="themeSelect">
+          <option value="paper">Paper</option>
+          <option value="sepia">Sepia</option>
+          <option value="night">Night</option>
+        </select>
+        <label for="autoLockSelect">Auto-lock</label>
+        <select id="autoLockSelect">
+          <option value="1">1 minute</option>
+          <option value="5">5 minutes</option>
+          <option value="15">15 minutes</option>
+          <option value="30">30 minutes</option>
+        </select>
+        <label for="fontSizeSelect">Text size</label>
+        <select id="fontSizeSelect">
+          <option value="16">16 px</option>
+          <option value="18">18 px</option>
+          <option value="20">20 px</option>
+          <option value="22">22 px</option>
+          <option value="24">24 px</option>
+        </select>
+        <label for="lineHeightSelect">Line spacing</label>
+        <select id="lineHeightSelect">
+          <option value="1.6">Compact</option>
+          <option value="1.85">Comfortable</option>
+          <option value="2.1">Airy</option>
+        </select>
+        <label for="keySoundSelect">Key sound</label>
+        <select id="keySoundSelect">
+          <option value="off">Off</option>
+          <option value="laptop">Soft laptop</option>
+          <option value="blue">Mechanical blue</option>
+          <option value="brown">Mechanical brown</option>
+          <option value="typewriter">Typewriter</option>
+          <option value="wooden">Wooden thock</option>
+          <option value="bubble">Bubble pop</option>
+        </select>
+        <label for="keyVolumeSelect">Key volume</label>
+        <select id="keyVolumeSelect">
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+
+      <div class="menu-bottom">
+        <button class="menu-item" id="menuLock" type="button">
+          <div class="dot"></div><span>Lock diary</span>
+        </button>
+        <button class="menu-item" id="menuImport" type="button">
+          <div class="dot"></div><span>Import backup</span>
+        </button>
+        <button class="menu-item" id="menuAbout" type="button">
+          <div class="dot"></div><span>About the app</span>
+        </button>
+        <div class="menu-footer">Local · encrypted · private</div>
+      </div>
+    </div>
+    <div class="main">
+      <div class="writing-view" id="writingView">
+        <div class="topbar">
+          <div class="date-wrap">
+            <div class="date" id="dateDisplay">Today</div>
+            <label class="date-pick-wrap" title="Choose a date for this entry">
+              <span class="date-pick-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg>
+                Change date
+              </span>
+              <input class="date-picker-native" id="dateInput" type="date" aria-label="Choose diary date">
+            </label>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn-secondary" id="btnExport" type="button">Export</button>
+            <button class="btn-primary" id="btnSave" type="button">Save</button>
+          </div>
+        </div>
+        <textarea class="editor" id="editor" placeholder="What’s on your mind today?" spellcheck="true" autocapitalize="sentences" aria-label="Diary entry"></textarea>
+        <div class="footer">
+          <div class="footer-meta">
+            <span class="status" id="statusText">New entry</span>
+            <span class="word-count" id="wordCount">0 words</span>
+          </div>
+          <span class="privacy-note">Encrypted on this device</span>
+        </div>
+      </div>
+
+      <div class="about-view" id="aboutView" hidden>
+        <div class="about-top">
+          <div>
+            <div class="about-eyebrow">About the app</div>
+            <h1 class="about-title">A quiet place to write, kept private on your device.</h1>
+            <p class="about-lead">This diary is a single local file. Your entries are encrypted with a passcode before they are saved, and nothing is ever sent over a network.</p>
+          </div>
+          <button class="about-close" id="btnAboutBack" type="button">← Back to writing</button>
+        </div>
+        <div class="about-grid">
+          <div class="about-card">
+            <h3>Encrypted by default</h3>
+            <p>Your passcode is stretched with PBKDF2 and used to encrypt entries with AES-GCM. The passcode itself is never stored.</p>
+          </div>
+          <div class="about-card">
+            <h3>No network</h3>
+            <p>Content Security Policy blocks all connections, external scripts, fonts and images. Even the typing sounds are synthesized in the browser — no audio files are loaded. The diary works fully offline.</p>
+          </div>
+          <div class="about-card">
+            <h3>Backups</h3>
+            <p>Export a single entry, the whole diary, or an encrypted backup you can import on another device.</p>
+          </div>
+        </div>
+        <div class="about-note"><strong>Remember your passcode.</strong> There is no account and no recovery key, so a forgotten passcode cannot be reset. If you might forget it, keep an encrypted backup somewhere safe.</div>
+        <div class="about-bottom">
+          <span>Local only · No account · No cloud</span>
+          <span>Diary v2.0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteTitle" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-eyebrow">Delete entry</div>
+    <h3 id="deleteTitle">Delete this entry?</h3>
+    <p id="deleteText">This cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-ghost" id="deleteCancel" type="button">Cancel</button>
+      <button class="modal-btn modal-btn-danger" id="deleteConfirm" type="button">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportTitle" aria-hidden="true">
+  <div class="modal-card modal-card-wide">
+    <div class="modal-eyebrow">Export</div>
+    <h3 id="exportTitle">Take your writing with you</h3>
+    <p>Choose what to include, then pick a format.</p>
+    <div class="scope-toggle" role="group" aria-label="Export scope">
+      <button class="scope-btn active" id="scopeCurrent" type="button" data-scope="current">Current entry</button>
+      <button class="scope-btn" id="scopeAll" type="button" data-scope="all">All entries</button>
+    </div>
+    <div class="export-options">
+      <button class="export-option" id="exportTxt" type="button">
+        <span class="export-format">TXT</span>
+        <span><strong>Plain text</strong><small>A simple, readable text file.</small></span>
+      </button>
+      <button class="export-option" id="exportDoc" type="button">
+        <span class="export-format">DOC</span>
+        <span><strong>Word document</strong><small>Formatted for Microsoft Word or Google Docs.</small></span>
+      </button>
+      <button class="export-option" id="exportBackup" type="button">
+        <span class="export-format">JSON</span>
+        <span><strong>Encrypted backup</strong><small>All entries, locked with your passcode.</small></span>
+      </button>
+    </div>
+    <p class="export-hint" id="exportHint"></p>
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-ghost" id="exportCancel" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importTitle" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-eyebrow">Import backup</div>
+    <h3 id="importTitle">Unlock this backup</h3>
+    <p id="importText">Enter the passcode that was used to create the backup file.</p>
+    <div class="auth-field">
+      <label class="auth-label" for="importPass">Backup passcode</label>
+      <input class="auth-input" id="importPass" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Passcode">
+    </div>
+    <p class="auth-error" id="importError" role="alert" aria-live="assertive"></p>
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-ghost" id="importCancel" type="button">Cancel</button>
+      <button class="modal-btn modal-btn-primary" id="importConfirm" type="button">Import</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+  /* ---------- Element references ---------- */
+  const $ = (id) => document.getElementById(id);
+  const authScreen = $('authScreen'), authEyebrow = $('authEyebrow'), authTitle = $('authTitle'), authSub = $('authSub');
+  const passInput = $('passInput'), passConfirm = $('passConfirm'), confirmGroup = $('confirmGroup'), togglePass = $('togglePass');
+  const authLabel = $('passLabel'), authError = $('authError'), authSubmit = $('authSubmit'), authNote = $('authNote');
+  const app = $('app'), btnMenu = $('btnMenu'), sidebar = $('sidebar'), menuBackdrop = $('menuBackdrop');
+  const writingView = $('writingView'), aboutView = $('aboutView'), dateDisplay = $('dateDisplay'), dateInput = $('dateInput');
+  const editor = $('editor'), btnSave = $('btnSave'), btnExport = $('btnExport'), statusText = $('statusText'), wordCountEl = $('wordCount');
+  const entriesPanel = $('entriesPanel'), entriesEl = $('entries'), entrySearch = $('entrySearch');
+  const themeSelect = $('themeSelect'), autoLockSelect = $('autoLockSelect'), fontSizeSelect = $('fontSizeSelect'), lineHeightSelect = $('lineHeightSelect');
+  const keySoundSelect = $('keySoundSelect'), keyVolumeSelect = $('keyVolumeSelect');
+  const deleteModal = $('deleteModal'), deleteText = $('deleteText'), deleteCancel = $('deleteCancel'), deleteConfirm = $('deleteConfirm');
+  const exportModal = $('exportModal'), exportHint = $('exportHint'), exportCancel = $('exportCancel');
+  const exportTxt = $('exportTxt'), exportDoc = $('exportDoc'), exportBackup = $('exportBackup'), scopeCurrent = $('scopeCurrent'), scopeAll = $('scopeAll');
+  const importModal = $('importModal'), importPass = $('importPass'), importError = $('importError'), importCancel = $('importCancel'), importConfirm = $('importConfirm');
+  const importFile = $('importFile'), toastEl = $('toast'), btnExitFocus = $('btnExitFocus'), menuEntries = $('menuEntries'), menuNew = $('menuNew');
+  const menuFocus = $('menuFocus'), menuLock = $('menuLock'), menuImport = $('menuImport'), menuAbout = $('menuAbout'), btnAboutBack = $('btnAboutBack');
+
+  /* ---------- Constants and state ---------- */
+  const VAULT_KEY = 'diary_vault_v2';
+  const PREFS_KEY = 'diary_prefs_v2';
+  const KDF_ITERATIONS = 250000;
+  const DEFAULT_PREFS = { theme: 'paper', autoLock: 5, fontSize: 20, lineHeight: 1.85, keySound: 'brown', keyVolume: 'medium' };
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const LEGACY_RE = /^diary_(\d{4}-\d{2}-\d{2})$/;
+  const KEY_SOUNDS = ['off', 'laptop', 'blue', 'brown', 'typewriter', 'wooden', 'bubble'];
+  const KEY_VOLUMES = { low: 0.35, medium: 0.65, high: 1 };
+  const te = new TextEncoder(), td = new TextDecoder();
+
+  const state = { key: null, meta: null, entries: null, drafts: null, currentDate: null };
+  let prefs = { ...DEFAULT_PREFS };
+  let audioCtx = null, audioOut = null, audioNoise = null;
+  let draftTimer = null, lockTimer = null, saveChain = Promise.resolve();
+  let authBusy = false, deletingDate = null, pendingImport = null, exportScope = 'current';
+  let aboutOpen = false;
+
+  /* ---------- Small helpers ---------- */
+  function b64(bytes) {
+    const arr = new Uint8Array(bytes);
+    let s = '';
+    for (let i = 0; i < arr.length; i += 0x8000) s += String.fromCharCode.apply(null, arr.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function unb64(str) {
+    const bin = atob(str);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function todayKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function parseKey(key) {
+    const parts = key.split('-').map(Number);
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+  function fmtLong(key) {
+    return parseKey(key).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  }
+  function fmtShort(key) {
+    return parseKey(key).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  function escapeHtml(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function setStatus(text) { statusText.textContent = text; }
+  let toastTimer = null;
+  function toast(message, kind) {
+    toastEl.textContent = message;
+    toastEl.className = 'toast show ' + (kind || 'success');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.className = 'toast ' + (kind || 'success'); }, 2600);
+  }
+
+  /* ---------- Cryptography (Web Crypto: PBKDF2 + AES-GCM) ---------- */
+  function cryptoAvailable() { return !!(window.crypto && window.crypto.subtle); }
+  async function deriveKey(pass, salt, iterations) {
+    const base = await crypto.subtle.importKey('raw', te.encode(pass.normalize('NFKC')), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: salt, iterations: iterations, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+    );
+  }
+  async function encryptText(text, key) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, te.encode(text));
+    return { iv: b64(iv), cipher: b64(cipher) };
+  }
+  async function decryptText(ivB64, cipherB64, key) {
+    const iv = unb64(ivB64);
+    const data = unb64(cipherB64);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, data);
+    return td.decode(plain);
+  }
+  function getMeta() {
+    try {
+      const m = JSON.parse(localStorage.getItem(VAULT_KEY) || 'null');
+      return (m && m.v === 2 && typeof m.salt === 'string' && typeof m.iv === 'string' && typeof m.cipher === 'string') ? m : null;
+    } catch (err) { return null; }
+  }
+  async function persistNow() {
+    if (!state.key || !state.meta) return false;
+    try {
+      const payload = JSON.stringify({ entries: state.entries, drafts: state.drafts });
+      const enc = await encryptText(payload, state.key);
+      const meta = Object.assign({}, state.meta, { v: 2, iv: enc.iv, cipher: enc.cipher, updatedAt: Date.now() });
+      localStorage.setItem(VAULT_KEY, JSON.stringify(meta));
+      state.meta = meta;
+      return true;
+    } catch (err) { return false; }
+  }
+  function queuePersist() {
+    saveChain = saveChain.then(persistNow, persistNow);
+    return saveChain;
+  }
+  /* ---------- Preferences (non-sensitive UI settings) ---------- */
+  function loadPrefs() {
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null'); } catch (err) { raw = null; }
+    const p = Object.assign({}, DEFAULT_PREFS);
+    if (raw && typeof raw === 'object') {
+      if (['paper', 'sepia', 'night'].indexOf(raw.theme) !== -1) p.theme = raw.theme;
+      if ([1, 5, 15, 30].indexOf(Number(raw.autoLock)) !== -1) p.autoLock = Number(raw.autoLock);
+      if ([16, 18, 20, 22, 24].indexOf(Number(raw.fontSize)) !== -1) p.fontSize = Number(raw.fontSize);
+      if ([1.6, 1.85, 2.1].indexOf(Number(raw.lineHeight)) !== -1) p.lineHeight = Number(raw.lineHeight);
+      if (KEY_SOUNDS.indexOf(raw.keySound) !== -1) p.keySound = raw.keySound;
+      if (['low', 'medium', 'high'].indexOf(raw.keyVolume) !== -1) p.keyVolume = raw.keyVolume;
+    }
+    prefs = p;
+  }
+  function savePrefs() {
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (err) { /* ignore */ }
+  }
+  function applyPrefs() {
+    document.body.dataset.theme = prefs.theme;
+    document.documentElement.style.setProperty('--editor-size', prefs.fontSize + 'px');
+    document.documentElement.style.setProperty('--editor-leading', String(prefs.lineHeight));
+    themeSelect.value = prefs.theme;
+    autoLockSelect.value = String(prefs.autoLock);
+    fontSizeSelect.value = String(prefs.fontSize);
+    lineHeightSelect.value = String(prefs.lineHeight);
+    keySoundSelect.value = prefs.keySound;
+    keyVolumeSelect.value = prefs.keyVolume;
+    keyVolumeSelect.disabled = prefs.keySound === 'off';
+  }
+
+  /* ---------- Legacy plaintext entries (diary_YYYY-MM-DD) ---------- */
+  function collectLegacy() {
+    const entries = {}, keys = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const m = k ? LEGACY_RE.exec(k) : null;
+        if (!m) continue;
+        const v = localStorage.getItem(k);
+        keys.push(k);
+        if (typeof v === 'string' && v.trim() !== '') entries[m[1]] = v;
+      }
+    } catch (err) { /* ignore */ }
+    return { entries: entries, keys: keys };
+  }
+  function clearLegacy(keys) {
+    keys.forEach(function (k) { try { localStorage.removeItem(k); } catch (err) { /* ignore */ } });
+  }
+
+  /* ---------- Vault lifecycle ---------- */
+  async function createVault(pass) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const key = await deriveKey(pass, salt, KDF_ITERATIONS);
+    const legacy = collectLegacy();
+    state.key = key;
+    state.entries = legacy.entries;
+    state.drafts = {};
+    state.meta = { v: 2, salt: b64(salt), iter: KDF_ITERATIONS, iv: '', cipher: '', createdAt: Date.now() };
+    const ok = await persistNow();
+    if (!ok) {
+      state.key = null; state.meta = null; state.entries = null; state.drafts = null;
+      throw new Error('local storage is full or unavailable');
+    }
+    clearLegacy(legacy.keys);
+    return legacy.keys.length;
+  }
+  async function unlockVault(pass) {
+    const meta = getMeta();
+    if (!meta) throw new Error('No vault found');
+    const iter = (Number.isInteger(meta.iter) && meta.iter >= 10000 && meta.iter <= 2000000) ? meta.iter : KDF_ITERATIONS;
+    const key = await deriveKey(pass, unb64(meta.salt), iter);
+    const plain = await decryptText(meta.iv, meta.cipher, key);
+    let data;
+    try { data = JSON.parse(plain); } catch (err) { throw new Error('Vault data is damaged'); }
+    const entries = {}, drafts = {};
+    if (data && data.entries && typeof data.entries === 'object') {
+      Object.keys(data.entries).forEach(function (k) {
+        if (DATE_RE.test(k) && typeof data.entries[k] === 'string') entries[k] = data.entries[k];
+      });
+    }
+    if (data && data.drafts && typeof data.drafts === 'object') {
+      Object.keys(data.drafts).forEach(function (k) {
+        if (DATE_RE.test(k) && typeof data.drafts[k] === 'string') drafts[k] = data.drafts[k];
+      });
+    }
+    state.key = key; state.meta = meta; state.entries = entries; state.drafts = drafts;
+  }
+
+  /* ---------- Auth screen ---------- */
+  function setAuthMode(mode) {
+    authError.textContent = '';
+    passInput.value = ''; passConfirm.value = '';
+    passInput.type = 'password';
+    togglePass.textContent = 'Show';
+    togglePass.setAttribute('aria-label', 'Show passcode');
+    passInput.disabled = false; passConfirm.disabled = false; authSubmit.disabled = false;
+    if (mode === 'setup') {
+      authEyebrow.textContent = 'Private by design';
+      authTitle.textContent = 'Create your private diary';
+      authSub.textContent = 'Set a passcode to encrypt your entries on this device. No account, no cloud, no network.';
+      authLabel.textContent = 'Create passcode';
+      confirmGroup.hidden = false;
+      passInput.placeholder = 'At least 6 characters';
+      passInput.setAttribute('autocomplete', 'new-password');
+      passConfirm.setAttribute('autocomplete', 'new-password');
+      authSubmit.textContent = 'Create diary';
+      const n = Object.keys(collectLegacy().entries).length;
+      authNote.textContent = n > 0
+        ? n + ' existing ' + (n === 1 ? 'entry was' : 'entries were') + ' found in this browser. Creating your passcode will encrypt ' + (n === 1 ? 'it' : 'them') + ' into your vault.'
+        : 'Your passcode never leaves this device. If you forget it, entries cannot be recovered unless you exported a backup.';
+    } else {
+      authEyebrow.textContent = 'Locked';
+      authTitle.textContent = 'Welcome back';
+      authSub.textContent = 'Enter your passcode to decrypt your diary. Nothing is readable until you unlock it.';
+      authLabel.textContent = 'Passcode';
+      confirmGroup.hidden = true;
+      passInput.placeholder = 'Your passcode';
+      passInput.setAttribute('autocomplete', 'current-password');
+      passConfirm.setAttribute('autocomplete', 'new-password');
+      authSubmit.textContent = 'Unlock diary';
+      authNote.textContent = 'Your entries stay encrypted on this device while locked. A forgotten passcode cannot be reset.';
+    }
+  }
+  function setAuthBusy(busy, label) {
+    authBusy = busy;
+    authSubmit.disabled = busy;
+    passInput.disabled = busy;
+    passConfirm.disabled = busy;
+    if (busy) authSubmit.textContent = label || 'Working…';
+    else authSubmit.textContent = getMeta() ? 'Unlock diary' : 'Create diary';
+  }
+  async function handleAuth() {
+    if (authBusy) return;
+    if (!cryptoAvailable()) {
+      authError.textContent = 'This browser cannot encrypt your diary here. Open the file in a recent version of Chrome, Edge, Firefox, or Safari.';
+      return;
+    }
+    const existing = getMeta();
+    const pass = passInput.value, conf = passConfirm.value;
+    authError.textContent = '';
+    if (!existing) {
+      if (pass.length < 6) { authError.textContent = 'Use at least 6 characters for your passcode.'; passInput.focus(); return; }
+      if (pass !== conf) { authError.textContent = 'The passcodes do not match.'; passConfirm.focus(); return; }
+      setAuthBusy(true, 'Creating your vault…');
+      try {
+        const migrated = await createVault(pass);
+        setAuthBusy(false);
+        enterApp();
+        toast(migrated > 0
+          ? 'Diary created · ' + migrated + ' existing ' + (migrated === 1 ? 'entry' : 'entries') + ' encrypted'
+          : 'Diary created and encrypted', 'success');
+      } catch (err) {
+        setAuthBusy(false);
+        authError.textContent = 'Could not create the diary: ' + (err && err.message ? err.message : 'storage unavailable') + '.';
+      }
+      return;
+    }
+    if (!pass) { authError.textContent = 'Enter your passcode.'; passInput.focus(); return; }
+    setAuthBusy(true, 'Unlocking…');
+    try {
+      await unlockVault(pass);
+      setAuthBusy(false);
+      enterApp();
+      toast('Unlocked', 'success');
+    } catch (err) {
+      setAuthBusy(false);
+      authError.textContent = 'Incorrect passcode. Please try again.';
+      passInput.value = '';
+      passInput.focus();
+    }
+  }
+  /* ---------- Editor, drafts and saving ---------- */
+  function sortedDates() {
+    return Object.keys(state.entries)
+      .filter(function (d) { return typeof state.entries[d] === 'string' && state.entries[d].trim() !== ''; })
+      .sort();
+  }
+  function updateWordCount() {
+    const t = editor.value.trim();
+    const n = t ? t.split(/\s+/).length : 0;
+    wordCountEl.textContent = n + (n === 1 ? ' word' : ' words');
+  }
+  function captureDraft() {
+    if (!state.key || !state.currentDate) return;
+    const date = state.currentDate;
+    const text = editor.value;
+    const saved = state.entries[date] || '';
+    if (text === saved) delete state.drafts[date];
+    else state.drafts[date] = text;
+  }
+  function hasUnsaved() {
+    return !!(state.key && state.currentDate && editor.value !== (state.entries[state.currentDate] || ''));
+  }
+  function openDate(date, opts) {
+    if (!state.key || !DATE_RE.test(date)) return;
+    opts = opts || {};
+    // Flush any pending draft for the date we are leaving before switching.
+    if (draftTimer) {
+      clearTimeout(draftTimer); draftTimer = null;
+      captureDraft();
+      queuePersist().then(function (ok) {
+        if (!ok && state.key) toast('Could not save draft — storage may be full', 'info');
+      });
+    }
+    state.currentDate = date;
+    dateInput.value = date;
+    dateDisplay.textContent = fmtLong(date);
+    const saved = state.entries[date] || '';
+    const draft = state.drafts[date];
+    const hasDraft = typeof draft === 'string' && draft !== saved;
+    editor.readOnly = false;
+    editor.value = hasDraft ? draft : saved;
+    editor.disabled = false;
+    if (hasDraft) setStatus('Draft restored — not saved');
+    else if (saved) setStatus('Saved');
+    else setStatus('New entry');
+    updateWordCount();
+    renderEntries();
+    if (opts.focus) editor.focus();
+  }
+  function onEditorInput() {
+    if (!state.key || editor.readOnly || !state.currentDate) return;
+    const date = state.currentDate;
+    updateWordCount();
+    captureDraft();
+    if (state.drafts[date] !== undefined) setStatus('Saving draft…');
+    else setStatus(state.entries[date] ? 'Saved' : 'New entry');
+    resetLockTimer();
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(function () { draftTimer = null; flushDraft(); }, 600);
+  }
+  async function flushDraft() {
+    if (!state.key || !state.currentDate) return true;
+    const date = state.currentDate;
+    captureDraft();
+    setStatus('Saving draft…');
+    const ok = await queuePersist();
+    if (!state.key) return ok;
+    if (!ok) {
+      setStatus('Draft not saved');
+      toast('Could not save draft — storage may be full', 'info');
+      return false;
+    }
+    if (state.currentDate === date) {
+      if (state.drafts[date] === undefined) setStatus(state.entries[date] ? 'Saved' : 'New entry');
+      else {
+        const now = new Date();
+        setStatus('Draft saved ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'));
+      }
+    }
+    return true;
+  }
+  async function saveEntry() {
+    if (!state.key || !state.currentDate || editor.readOnly) return;
+    clearTimeout(draftTimer); draftTimer = null;
+    const date = state.currentDate;
+    const text = editor.value;
+    const prev = state.entries[date];
+    const prevDraft = state.drafts[date];
+    const cleared = text.trim() === '';
+    if (cleared) delete state.entries[date];
+    else state.entries[date] = text;
+    delete state.drafts[date];
+    setStatus('Saving…');
+    const ok = await queuePersist();
+    if (!state.key) return;
+    if (!ok) {
+      // Revert in-memory state so what is shown matches what was actually stored.
+      if (prev === undefined) delete state.entries[date]; else state.entries[date] = prev;
+      if (prevDraft === undefined) delete state.drafts[date]; else state.drafts[date] = prevDraft;
+      setStatus(hasUnsaved() ? 'Unsaved changes' : (prev ? 'Saved' : 'New entry'));
+      toast('Could not save — storage may be full', 'info');
+      renderEntries();
+      return;
+    }
+    if (cleared) {
+      setStatus('New entry');
+      toast(prev !== undefined ? 'Empty entry removed' : 'Nothing to save yet', 'info');
+    } else {
+      setStatus('Saved');
+      toast('Entry saved', 'success');
+    }
+    renderEntries();
+    updateWordCount();
+  }
+
+  /* ---------- Focus mode, auto-lock and locking ---------- */
+  function enterFocusMode() {
+    document.body.classList.add('focus-mode');
+    btnExitFocus.hidden = false;
+  }
+  function leaveFocusMode() {
+    document.body.classList.remove('focus-mode');
+    btnExitFocus.hidden = true;
+  }
+  function resetLockTimer() {
+    clearTimeout(lockTimer);
+    lockTimer = null;
+    if (!state.key) return;
+    lockTimer = setTimeout(function () { lockDiary('timeout'); }, (prefs.autoLock || 5) * 60000);
+  }
+  function stopLockTimer() { clearTimeout(lockTimer); lockTimer = null; }
+  function enterApp() {
+    authScreen.hidden = true;
+    passInput.value = ''; passConfirm.value = ''; authError.textContent = '';
+    passInput.type = 'password'; togglePass.textContent = 'Show';
+    app.hidden = false; btnMenu.hidden = false;
+    aboutOpen = false; aboutView.hidden = true; writingView.hidden = false;
+    entriesPanel.style.display = 'none'; entrySearch.value = '';
+    menuEntries.classList.remove('active');
+    editor.readOnly = false;
+    closeMenu(); leaveFocusMode();
+    applyPrefs();
+    resetLockTimer();
+    openDate(todayKey(), { focus: true });
+  }
+  async function lockDiary(reason) {
+    if (!state.key || editor.readOnly) return;
+    stopLockTimer();
+    if (draftTimer) { clearTimeout(draftTimer); draftTimer = null; }
+    captureDraft();
+    editor.readOnly = true;
+    const ok = await queuePersist();
+    if (!ok) {
+      editor.readOnly = false;
+      toast('Could not save your draft, so the diary stayed unlocked. Free up storage and lock again.', 'info');
+      if (state.key) resetLockTimer();
+      return;
+    }
+    state.key = null; state.meta = null; state.entries = null; state.drafts = null; state.currentDate = null;
+    document.querySelectorAll('.modal-backdrop.open').forEach(function (m) { closeModal(m); });
+    deletingDate = null; pendingImport = null;
+    closeMenu(); leaveFocusMode();
+    aboutOpen = false; aboutView.hidden = true; writingView.hidden = false;
+    editor.readOnly = false; editor.value = '';
+    updateWordCount(); setStatus('');
+    entriesEl.textContent = ''; entrySearch.value = ''; entriesPanel.style.display = 'none';
+    menuEntries.classList.remove('active');
+    app.hidden = true; btnMenu.hidden = true;
+    authScreen.hidden = false;
+    setAuthMode('locked');
+    if (audioCtx && audioCtx.state === 'running') {
+      try {
+        const p = audioCtx.suspend();
+        if (p && typeof p.catch === 'function') p.catch(function () { /* ignore */ });
+      } catch (err) { /* ignore */ }
+    }
+    if (reason === 'timeout') toast('Diary locked after inactivity', 'info');
+    setTimeout(function () { if (!authBusy) passInput.focus(); }, 40);
+  }
+  /* ---------- Modal, drawer and view helpers ---------- */
+  function openModal(el) { el.classList.add('open'); el.setAttribute('aria-hidden', 'false'); }
+  function closeModal(el) { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); }
+  // The backdrop fades between visibility states, so focus after it becomes visible.
+  function focusWhenOpen(el) {
+    setTimeout(function () {
+      const modal = el.closest('.modal-backdrop');
+      if (modal && modal.classList.contains('open')) el.focus();
+    }, 80);
+  }
+  function openMenu() {
+    sidebar.classList.add('open'); menuBackdrop.classList.add('open');
+    btnMenu.classList.add('open'); btnMenu.setAttribute('aria-expanded', 'true');
+  }
+  function closeMenu() {
+    sidebar.classList.remove('open'); menuBackdrop.classList.remove('open');
+    btnMenu.classList.remove('open'); btnMenu.setAttribute('aria-expanded', 'false');
+  }
+  function toggleEntriesPanel() {
+    const isOpen = window.getComputedStyle(entriesPanel).display !== 'none';
+    if (isOpen) {
+      entriesPanel.style.display = 'none';
+      menuEntries.classList.remove('active');
+    } else {
+      entriesPanel.style.display = 'block';
+      menuEntries.classList.add('active');
+      renderEntries();
+    }
+  }
+  function showAbout() {
+    aboutOpen = true;
+    writingView.hidden = true; aboutView.hidden = false;
+    aboutView.scrollTop = 0;
+  }
+  function showWriting() {
+    aboutOpen = false;
+    aboutView.hidden = true; writingView.hidden = false;
+    editor.focus();
+  }
+
+  /* ---------- Entry list ---------- */
+  function renderEntries() {
+    if (!state.key || !state.entries) { entriesEl.textContent = ''; return; }
+    const q = entrySearch.value.trim().toLowerCase();
+    const dates = sortedDates().reverse();
+    entriesEl.textContent = '';
+    let shown = 0;
+    dates.forEach(function (d) {
+      const text = state.entries[d];
+      if (q && (d + ' ' + fmtShort(d) + ' ' + text).toLowerCase().indexOf(q) === -1) return;
+      shown++;
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:2px;';
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.className = 'menu-item' + (d === state.currentDate ? ' active' : '');
+      openBtn.style.flex = '1'; openBtn.style.minWidth = '0';
+      const dot = document.createElement('div'); dot.className = 'dot';
+      const tx = document.createElement('span'); tx.className = 'entry-text';
+      const dt = document.createElement('span'); dt.className = 'entry-date'; dt.textContent = fmtShort(d);
+      const sn = document.createElement('span'); sn.className = 'entry-snippet';
+      const hasDraft = Object.prototype.hasOwnProperty.call(state.drafts, d) && state.drafts[d] !== text;
+      sn.textContent = (hasDraft ? 'Draft · ' : '') + text.replace(/\s+/g, ' ').trim().slice(0, 60);
+      tx.appendChild(dt); tx.appendChild(sn);
+      openBtn.appendChild(dot); openBtn.appendChild(tx);
+      openBtn.addEventListener('click', function () {
+        if (d !== state.currentDate) openDate(d);
+        closeMenu();
+        editor.focus();
+      });
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'entry-delete';
+      del.setAttribute('aria-label', 'Delete entry from ' + fmtShort(d));
+      del.title = 'Delete entry';
+      del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg>';
+      del.addEventListener('click', function (e) { e.stopPropagation(); openDeleteModal(d); });
+      row.appendChild(openBtn); row.appendChild(del);
+      entriesEl.appendChild(row);
+    });
+    if (shown === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'entries-empty';
+      empty.textContent = q ? 'No entries match your search.' : 'No saved entries yet. Write something and press Save.';
+      entriesEl.appendChild(empty);
+    }
+  }
+
+  /* ---------- Delete flow ---------- */
+  function openDeleteModal(date) {
+    if (!state.key || !state.entries[date]) return;
+    deletingDate = date;
+    const n = (state.entries[date].trim() ? state.entries[date].trim().split(/\s+/).length : 0);
+    deleteText.textContent = 'The entry from ' + fmtLong(date) + ' (' + n + (n === 1 ? ' word' : ' words') + ') will be permanently removed. This cannot be undone.';
+    openModal(deleteModal);
+    focusWhenOpen(deleteCancel);
+  }
+  async function confirmDelete() {
+    if (!deletingDate || !state.key) return;
+    const date = deletingDate;
+    deletingDate = null;
+    closeModal(deleteModal);
+    const prevEntry = state.entries[date];
+    const prevDraft = state.drafts[date];
+    const isOpen = state.currentDate === date;
+    delete state.entries[date];
+    delete state.drafts[date];
+    if (isOpen) {
+      clearTimeout(draftTimer); draftTimer = null;
+      editor.value = ''; updateWordCount(); setStatus('New entry');
+    }
+    const ok = await queuePersist();
+    if (!state.key) return;
+    if (!ok) {
+      if (prevEntry !== undefined) state.entries[date] = prevEntry;
+      if (prevDraft !== undefined) state.drafts[date] = prevDraft;
+      if (isOpen && state.currentDate === date) openDate(date);
+      toast('Could not delete — storage may be full', 'info');
+      renderEntries();
+      return;
+    }
+    if (isOpen) setStatus('New entry');
+    renderEntries();
+    toast('Entry deleted', 'info');
+  }
+  /* ---------- Export ---------- */
+  function entryCountLabel(n) { return n + ' ' + (n === 1 ? 'entry' : 'entries'); }
+  function exportText() { return state.currentDate ? editor.value : ''; }
+  function updateExportHint() {
+    if (exportScope === 'current') {
+      exportHint.textContent = 'Includes the entry open in the editor (' + fmtShort(state.currentDate) + '), saved or still a draft.';
+    } else {
+      const n = sortedDates().length;
+      exportHint.textContent = n > 0
+        ? 'Includes all ' + entryCountLabel(n) + ' you have saved, oldest first. Unsaved drafts are not included.'
+        : 'You have no saved entries yet. Save an entry first, or export the current one.';
+    }
+  }
+  function setExportScope(scope) {
+    exportScope = scope === 'all' ? 'all' : 'current';
+    scopeCurrent.classList.toggle('active', exportScope === 'current');
+    scopeAll.classList.toggle('active', exportScope === 'all');
+    updateExportHint();
+  }
+  function openExportModal() {
+    if (!state.key) return;
+    setExportScope('current');
+    openModal(exportModal);
+    focusWhenOpen(exportCancel);
+  }
+  function buildTxt(scope) {
+    if (scope === 'current') {
+      const text = exportText();
+      if (!text.trim()) return '';
+      return fmtLong(state.currentDate) + '\n\n' + text.replace(/\r\n/g, '\n').trim() + '\n';
+    }
+    return sortedDates().map(function (d) {
+      return fmtLong(d) + '\n\n' + state.entries[d].replace(/\r\n/g, '\n').trim() + '\n';
+    }).join('\n— — —\n\n');
+  }
+  function buildDoc(scope) {
+    const parts = [];
+    if (scope === 'current') {
+      if (exportText().trim()) parts.push([state.currentDate, exportText()]);
+    } else {
+      sortedDates().forEach(function (d) { parts.push([d, state.entries[d]]); });
+    }
+    if (!parts.length) return '';
+    const body = parts.map(function (p) {
+      const paras = p[1].replace(/\r\n/g, '\n').trim().split(/\n+/).map(function (line) {
+        return '<p style="font-family:Georgia,\'Times New Roman\',serif;font-size:12pt;line-height:1.7;margin:0 0 10pt;">' + escapeHtml(line) + '</p>';
+      }).join('');
+      return '<h2 style="font-family:Georgia,\'Times New Roman\',serif;font-weight:normal;font-size:15pt;color:#2f5d50;margin:0 0 12pt;">' + escapeHtml(fmtLong(p[0])) + '</h2>' + paras;
+    }).join('<p style="border-top:1px solid #d8d0c4;margin:16pt 0;">&nbsp;</p>');
+    return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>My Diary</title></head><body style="font-family:Georgia,serif;color:#26231f;">' + body + '</body></html>';
+  }
+  async function writeFile(name, content, mime, ext, description) {
+    const blob = new Blob([content], { type: mime });
+    if (typeof window.showSaveFilePicker === 'function') {
+      try {
+        const accept = {}; accept[mime] = [ext];
+        const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: description, accept: accept }] });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        return 'picker';
+      } catch (err) {
+        if (err && err.name === 'AbortError') return 'cancelled';
+        // Any other failure (unsupported on file://, permission, etc.) falls back to a download.
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+    return 'download';
+  }
+  async function doExportTxt() {
+    if (!state.key) return;
+    const scope = exportScope;
+    const content = buildTxt(scope);
+    if (!content.trim()) {
+      toast(scope === 'current' ? 'Nothing to export — this entry is empty' : 'No saved entries to export yet', 'info');
+      return;
+    }
+    const name = scope === 'current' ? 'diary-' + state.currentDate + '.txt' : 'diary-all-' + todayKey() + '.txt';
+    const result = await writeFile(name, content, 'text/plain', '.txt', 'Plain text');
+    if (result === 'cancelled') return;
+    closeModal(exportModal);
+    toast(result === 'download' ? 'TXT file downloaded' : 'TXT file exported', 'success');
+  }
+  async function doExportDoc() {
+    if (!state.key) return;
+    const scope = exportScope;
+    const content = buildDoc(scope);
+    if (!content) {
+      toast(scope === 'current' ? 'Nothing to export — this entry is empty' : 'No saved entries to export yet', 'info');
+      return;
+    }
+    const name = scope === 'current' ? 'diary-' + state.currentDate + '.doc' : 'diary-all-' + todayKey() + '.doc';
+    const result = await writeFile(name, content, 'application/msword', '.doc', 'Word document');
+    if (result === 'cancelled') return;
+    closeModal(exportModal);
+    toast(result === 'download' ? 'Word file downloaded' : 'Word file exported', 'success');
+  }
+  async function doExportBackup() {
+    if (!state.key) return;
+    const all = sortedDates();
+    if (!all.length) { toast('No saved entries to back up yet', 'info'); return; }
+    try {
+      const entries = {};
+      all.forEach(function (d) { entries[d] = state.entries[d]; });
+      const exportedAt = new Date().toISOString();
+      const payload = JSON.stringify({ format: 'local-diary-backup', v: 1, exportedAt: exportedAt, entries: entries });
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, state.key, te.encode(payload));
+      const file = JSON.stringify({ format: 'local-diary-backup', v: 1, exportedAt: exportedAt, salt: state.meta.salt, iter: state.meta.iter || KDF_ITERATIONS, iv: b64(iv), cipher: b64(cipher) });
+      const result = await writeFile('diary-backup-' + todayKey() + '.json', file, 'application/json', '.json', 'Encrypted diary backup');
+      if (result === 'cancelled') return;
+      closeModal(exportModal);
+      toast('Encrypted backup ' + (result === 'download' ? 'downloaded' : 'saved'), 'success');
+    } catch (err) {
+      toast('Could not create backup: ' + (err && err.message ? err.message : 'unknown error'), 'info');
+    }
+  }
+
+  /* ---------- Import encrypted backup ---------- */
+  function onImportFileChosen() {
+    const file = importFile.files && importFile.files[0];
+    importFile.value = '';
+    if (!file || !state.key) return;
+    if (file.size > 25 * 1024 * 1024) { toast('That file is too large to be a diary backup', 'info'); return; }
+    file.text().then(function (raw) {
+      if (!state.key) return;
+      let obj = null;
+      try { obj = JSON.parse(raw); } catch (err) { obj = null; }
+      if (!obj || obj.format !== 'local-diary-backup' || obj.v !== 1 || typeof obj.salt !== 'string' || typeof obj.iv !== 'string' || typeof obj.cipher !== 'string') {
+        toast('That file is not an encrypted diary backup', 'info');
+        return;
+      }
+      pendingImport = obj;
+      importPass.value = ''; importError.textContent = '';
+      importConfirm.disabled = false; importConfirm.textContent = 'Import';
+      openModal(importModal);
+      focusWhenOpen(importPass);
+    }).catch(function () { toast('Could not read that file', 'info'); });
+  }
+  async function confirmImport() {
+    if (!pendingImport || !state.key || importConfirm.disabled) return;
+    const pass = importPass.value;
+    if (!pass) { importError.textContent = 'Enter the backup passcode.'; importPass.focus(); return; }
+    importConfirm.disabled = true; importConfirm.textContent = 'Decrypting…';
+    importError.textContent = '';
+    let imported = null;
+    try {
+      const obj = pendingImport;
+      const iter = (Number.isInteger(obj.iter) && obj.iter >= 10000 && obj.iter <= 2000000) ? obj.iter : KDF_ITERATIONS;
+      const key = await deriveKey(pass, unb64(obj.salt), iter);
+      const plain = await decryptText(obj.iv, obj.cipher, key);
+      imported = JSON.parse(plain);
+      if (!imported || !imported.entries || typeof imported.entries !== 'object') throw new Error('Bad backup contents');
+    } catch (err) {
+      importConfirm.disabled = false; importConfirm.textContent = 'Import';
+      importError.textContent = 'Incorrect passcode or damaged backup file.';
+      importPass.select(); importPass.focus();
+      return;
+    }
+    if (!state.key) return;
+    const prevEntries = Object.assign({}, state.entries);
+    let added = 0, kept = 0;
+    Object.keys(imported.entries).forEach(function (d) {
+      const t = imported.entries[d];
+      if (!DATE_RE.test(d) || typeof t !== 'string' || !t.trim()) return;
+      if (typeof state.entries[d] === 'string' && state.entries[d].trim() !== '') { kept++; return; }
+      state.entries[d] = t; added++;
+    });
+    pendingImport = null;
+    closeModal(importModal);
+    const ok = await queuePersist();
+    if (!state.key) return;
+    if (!ok) {
+      state.entries = prevEntries;
+      renderEntries();
+      toast('Could not save imported entries — storage may be full', 'info');
+      return;
+    }
+    if (state.currentDate && state.drafts[state.currentDate] === undefined) openDate(state.currentDate);
+    else renderEntries();
+    toast(added > 0
+      ? 'Imported ' + entryCountLabel(added) + (kept > 0 ? ' · kept ' + kept + ' local on shared dates' : '')
+      : (kept > 0 ? 'Nothing new · ' + kept + ' shared ' + (kept === 1 ? 'date was' : 'dates were') + ' kept local' : 'The backup contained no entries'),
+      added > 0 ? 'success' : 'info');
+  }
+  /* ---------- Keyboard sounds (synthesized locally with Web Audio, no files or network) ---------- */
+  function getAudioOutlet() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) {
+      try {
+        audioCtx = new AC();
+        audioOut = audioCtx.createGain();
+        audioOut.gain.value = 1;
+        audioOut.connect(audioCtx.destination);
+        audioNoise = null;
+      } catch (err) { audioCtx = null; audioOut = null; return null; }
+    }
+    if (audioCtx.state !== 'running' && typeof audioCtx.resume === 'function') {
+      try {
+        const p = audioCtx.resume();
+        if (p && typeof p.catch === 'function') p.catch(function () { /* needs a user gesture; typing provides one */ });
+      } catch (err) { /* ignore */ }
+    }
+    return audioOut;
+  }
+  function getNoiseBuffer() {
+    if (audioNoise && audioNoise.sampleRate === audioCtx.sampleRate) return audioNoise;
+    const len = Math.max(1, Math.floor(audioCtx.sampleRate * 0.2));
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    audioNoise = buf;
+    return buf;
+  }
+  function clickGain(t0, peak, attack, decay) {
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + decay);
+    g.connect(audioOut);
+    return g;
+  }
+  function clickNoise(t0, o) {
+    const attack = o.attack || 0.001;
+    const src = audioCtx.createBufferSource();
+    src.buffer = getNoiseBuffer();
+    src.loop = true;
+    const f = audioCtx.createBiquadFilter();
+    f.type = o.type || 'bandpass';
+    f.frequency.setValueAtTime(o.freq, t0);
+    f.Q.value = o.q || 1;
+    src.connect(f);
+    f.connect(clickGain(t0, o.gain, attack, o.decay));
+    src.start(t0);
+    src.stop(t0 + attack + o.decay + 0.02);
+  }
+  function clickTone(t0, o) {
+    const attack = o.attack || 0.001;
+    const osc = audioCtx.createOscillator();
+    osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(o.freq, t0);
+    if (o.endFreq) osc.frequency.exponentialRampToValueAtTime(o.endFreq, t0 + attack + o.decay);
+    osc.connect(clickGain(t0, o.gain, attack, o.decay));
+    osc.start(t0);
+    osc.stop(t0 + attack + o.decay + 0.02);
+  }
+  // kind: 'key' | 'space' | 'enter' | 'backspace' - space and enter sound deeper, backspace lighter.
+  function playKeySound(kind) {
+    if (prefs.keySound === 'off' || !state.key) return;
+    if (!audioOut && !getAudioOutlet()) return;
+    if (!audioCtx || !audioOut) return;
+    const vol = KEY_VOLUMES[prefs.keyVolume] || KEY_VOLUMES.medium;
+    const t = audioCtx.currentTime + 0.002;
+    const j = 0.94 + Math.random() * 0.12; // slight pitch variation per key press
+    const r = 0.9 + Math.random() * 0.2;   // slight loudness variation per key press
+    const low = kind === 'space' || kind === 'enter';
+    const bs = kind === 'backspace';
+    const G = function (v) { return v * vol * r; };
+    switch (prefs.keySound) {
+      case 'laptop': {
+        const p = low ? 0.82 : bs ? 1.12 : 1;
+        clickNoise(t, { type: 'bandpass', freq: 850 * j * p, q: 0.7, gain: G(0.24), decay: low ? 0.055 : 0.03 });
+        clickNoise(t, { type: 'lowpass', freq: 1700 * p, gain: G(0.10), decay: 0.022 });
+        clickTone(t, { type: 'sine', freq: 190 * j * p, endFreq: 105 * p, gain: G(0.10), decay: low ? 0.06 : 0.04 });
+        break;
+      }
+      case 'blue': {
+        const p = low ? 0.82 : bs ? 1.1 : 1;
+        clickNoise(t, { type: 'bandpass', freq: 3300 * j * p, q: 1.3, gain: G(0.34), decay: 0.016 });
+        clickNoise(t + 0.028, { type: 'highpass', freq: 1800, gain: G(0.10), decay: 0.012 });
+        clickTone(t, { type: 'triangle', freq: 1900 * j * p, gain: G(0.045), decay: 0.01 });
+        clickTone(t, { type: 'sine', freq: 250 * j * p, endFreq: 150 * p, gain: G(low ? 0.2 : 0.15), decay: low ? 0.045 : 0.028 });
+        if (kind === 'enter') clickTone(t + 0.05, { type: 'sine', freq: 140, endFreq: 80, gain: G(0.2), decay: 0.05 });
+        break;
+      }
+      case 'brown': {
+        const p = low ? 0.82 : bs ? 1.1 : 1;
+        clickNoise(t, { type: 'bandpass', freq: 1550 * j * p, q: 0.9, gain: G(0.24), decay: low ? 0.04 : 0.028 });
+        clickNoise(t + 0.003, { type: 'lowpass', freq: 680, gain: G(0.13), decay: 0.04 });
+        clickTone(t, { type: 'sine', freq: 175 * j * p, endFreq: 95 * p, gain: G(low ? 0.24 : 0.19), decay: low ? 0.065 : 0.05 });
+        clickTone(t, { type: 'triangle', freq: 430 * j * p, gain: G(0.04), decay: 0.012 });
+        if (kind === 'enter') clickNoise(t + 0.05, { type: 'lowpass', freq: 520, gain: G(0.15), decay: 0.045 });
+        break;
+      }
+      case 'typewriter': {
+        const p = low ? 0.85 : bs ? 1.12 : 1;
+        clickNoise(t, { type: 'bandpass', freq: 2700 * j * p, q: 2.2, gain: G(0.30), decay: 0.028 });
+        clickNoise(t + 0.002, { type: 'lowpass', freq: 520, gain: G(0.17), decay: 0.05 });
+        clickTone(t, { type: 'triangle', freq: 1150 * j * p, gain: G(0.05), decay: 0.11 });
+        clickTone(t, { type: 'sine', freq: 155 * j * p, endFreq: 80 * p, gain: G(0.22), decay: low ? 0.075 : 0.058 });
+        if (kind === 'enter') {
+          clickNoise(t + 0.055, { type: 'bandpass', freq: 1900, q: 1.8, gain: G(0.22), decay: 0.03 });
+          clickTone(t + 0.055, { type: 'sine', freq: 110, endFreq: 65, gain: G(0.2), decay: 0.06 });
+        }
+        break;
+      }
+      case 'wooden': {
+        const p = low ? 0.8 : bs ? 1.14 : 1;
+        clickTone(t, { type: 'sine', freq: 135 * j * p, endFreq: 78 * p, gain: G(low ? 0.36 : 0.32), decay: low ? 0.09 : 0.07 });
+        clickTone(t, { type: 'triangle', freq: 215 * j * p, endFreq: 120 * p, gain: G(0.09), decay: 0.04 });
+        clickNoise(t, { type: 'lowpass', freq: 540 * p, gain: G(0.19), decay: 0.045 });
+        clickNoise(t, { type: 'bandpass', freq: 1150 * j * p, q: 1.2, gain: G(0.065), decay: 0.016 });
+        break;
+      }
+      case 'bubble': {
+        const p = low ? 0.75 : bs ? 1.14 : 1;
+        clickTone(t, { type: 'sine', freq: 520 * j * p, endFreq: 215 * p, gain: G(0.27), attack: 0.004, decay: low ? 0.1 : 0.07 });
+        clickTone(t, { type: 'sine', freq: 1040 * j * p, endFreq: 430 * p, gain: G(0.06), attack: 0.003, decay: 0.04 });
+        clickNoise(t, { type: 'bandpass', freq: 1000, q: 0.8, gain: G(0.05), decay: 0.012 });
+        break;
+      }
+    }
+  }
+  function onEditorBeforeInput(e) {
+    if (!state.key || editor.readOnly) return;
+    const type = e.inputType || '';
+    if (type.indexOf('insert') !== 0 && type.indexOf('delete') !== 0) return;
+    let kind = 'key';
+    if (type === 'insertLineBreak' || type === 'insertParagraph') kind = 'enter';
+    else if (type.indexOf('delete') === 0) kind = 'backspace';
+    else if (e.data === ' ') kind = 'space';
+    playKeySound(kind);
+  }
+
+  /* ---------- Event wiring ---------- */
+  function bindEvents() {
+    // Auth screen
+    authSubmit.addEventListener('click', handleAuth);
+    [passInput, passConfirm].forEach(function (el) {
+      el.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); handleAuth(); }
+      });
+    });
+    togglePass.addEventListener('click', function () {
+      const show = passInput.type === 'password';
+      passInput.type = show ? 'text' : 'password';
+      togglePass.textContent = show ? 'Hide' : 'Show';
+      togglePass.setAttribute('aria-label', show ? 'Hide passcode' : 'Show passcode');
+      passInput.focus();
+    });
+
+    // Main editor
+    editor.addEventListener('input', onEditorInput);
+    editor.addEventListener('beforeinput', onEditorBeforeInput);
+    btnSave.addEventListener('click', saveEntry);
+    btnExport.addEventListener('click', openExportModal);
+    dateInput.addEventListener('change', function () {
+      const v = dateInput.value;
+      if (DATE_RE.test(v)) openDate(v, { focus: true });
+      else if (state.currentDate) dateInput.value = state.currentDate;
+    });
+
+    // Drawer
+    btnMenu.addEventListener('click', function () {
+      if (sidebar.classList.contains('open')) closeMenu(); else openMenu();
+    });
+    menuBackdrop.addEventListener('click', closeMenu);
+    menuEntries.addEventListener('click', toggleEntriesPanel);
+    entrySearch.addEventListener('input', renderEntries);
+    menuNew.addEventListener('click', function () {
+      closeMenu();
+      const today = todayKey();
+      const hadContent = !!(state.entries[today] && state.entries[today].trim()) || typeof state.drafts[today] === 'string';
+      openDate(today, { focus: true });
+      if (hadContent) toast('Opened today’s entry', 'info');
+    });
+    menuFocus.addEventListener('click', function () { closeMenu(); enterFocusMode(); editor.focus(); });
+    btnExitFocus.addEventListener('click', function () { leaveFocusMode(); editor.focus(); });
+    menuLock.addEventListener('click', function () { closeMenu(); lockDiary('manual'); });
+    menuImport.addEventListener('click', function () { closeMenu(); importFile.click(); });
+    importFile.addEventListener('change', onImportFileChosen);
+    menuAbout.addEventListener('click', function () { closeMenu(); showAbout(); });
+    btnAboutBack.addEventListener('click', showWriting);
+
+    // Preferences
+    themeSelect.addEventListener('change', function () { prefs.theme = themeSelect.value; savePrefs(); applyPrefs(); });
+    autoLockSelect.addEventListener('change', function () {
+      prefs.autoLock = Number(autoLockSelect.value) || 5; savePrefs(); applyPrefs(); resetLockTimer();
+    });
+    fontSizeSelect.addEventListener('change', function () {
+      prefs.fontSize = Number(fontSizeSelect.value) || 20; savePrefs(); applyPrefs(); updateWordCount();
+    });
+    lineHeightSelect.addEventListener('change', function () {
+      prefs.lineHeight = Number(lineHeightSelect.value) || 1.85; savePrefs(); applyPrefs();
+    });
+    keySoundSelect.addEventListener('change', function () {
+      prefs.keySound = KEY_SOUNDS.indexOf(keySoundSelect.value) !== -1 ? keySoundSelect.value : 'brown';
+      savePrefs(); applyPrefs();
+      if (prefs.keySound !== 'off') playKeySound('key'); // preview the chosen sound immediately
+    });
+    keyVolumeSelect.addEventListener('change', function () {
+      prefs.keyVolume = KEY_VOLUMES[keyVolumeSelect.value] ? keyVolumeSelect.value : 'medium';
+      savePrefs(); applyPrefs();
+      if (prefs.keySound !== 'off') playKeySound('key'); // preview at the new volume
+    });
+
+    // Delete modal
+    deleteCancel.addEventListener('click', function () { deletingDate = null; closeModal(deleteModal); });
+    deleteConfirm.addEventListener('click', confirmDelete);
+
+    // Export modal
+    exportCancel.addEventListener('click', function () { closeModal(exportModal); });
+    scopeCurrent.addEventListener('click', function () { setExportScope('current'); });
+    scopeAll.addEventListener('click', function () { setExportScope('all'); });
+    exportTxt.addEventListener('click', doExportTxt);
+    exportDoc.addEventListener('click', doExportDoc);
+    exportBackup.addEventListener('click', doExportBackup);
+
+    // Import modal
+    importCancel.addEventListener('click', function () { pendingImport = null; closeModal(importModal); });
+    importConfirm.addEventListener('click', confirmImport);
+    importPass.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); confirmImport(); }
+    });
+
+    // Backdrop clicks close modals
+    [deleteModal, exportModal, importModal].forEach(function (m) {
+      m.addEventListener('mousedown', function (e) {
+        if (e.target !== m) return;
+        if (m === deleteModal) deletingDate = null;
+        if (m === importModal) pendingImport = null;
+        closeModal(m);
+      });
+    });
+
+    // Auto-lock: reset the inactivity timer on interaction
+    ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart'].forEach(function (evt) {
+      document.addEventListener(evt, function () { if (state.key) resetLockTimer(); }, { passive: true });
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function (e) {
+      const key = (e.key || '').toLowerCase();
+      if (key === 'escape' && state.key) {
+        const openModals = Array.prototype.slice.call(document.querySelectorAll('.modal-backdrop.open'));
+        if (openModals.length) {
+          const top = openModals[openModals.length - 1];
+          if (top === deleteModal) deletingDate = null;
+          if (top === importModal) pendingImport = null;
+          closeModal(top);
+          return;
+        }
+        if (sidebar.classList.contains('open')) { closeMenu(); return; }
+        if (document.body.classList.contains('focus-mode')) { leaveFocusMode(); editor.focus(); return; }
+        if (aboutOpen) { showWriting(); return; }
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && key === 's' && state.key) {
+        e.preventDefault();
+        if (aboutOpen) showWriting();
+        saveEntry();
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && key === 'e' && state.key) {
+        e.preventDefault();
+        if (aboutOpen) showWriting();
+        openExportModal();
+      }
+    });
+
+    // Unsaved-changes warning and last-moment draft flush
+    window.addEventListener('beforeunload', function (e) {
+      if (hasUnsaved()) { e.preventDefault(); e.returnValue = ''; return ''; }
+    });
+    window.addEventListener('pagehide', function () {
+      if (state.key) { captureDraft(); queuePersist(); }
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden' && state.key) { captureDraft(); queuePersist(); }
+    });
+  }
+
+  /* ---------- Boot ---------- */
+  function boot() {
+    loadPrefs();
+    applyPrefs();
+    bindEvents();
+    if (!cryptoAvailable()) {
+      setAuthMode('setup');
+      authError.textContent = 'This browser cannot encrypt your diary. Open the file in a recent version of Chrome, Edge, Firefox, or Safari.';
+      authSubmit.disabled = true;
+      passInput.disabled = true; passConfirm.disabled = true;
+      return;
+    }
+    setAuthMode(getMeta() ? 'locked' : 'setup');
+    setTimeout(function () { passInput.focus(); }, 60);
+  }
+  boot();
+</script>
+</body>
+</html>

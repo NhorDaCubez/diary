@@ -1,0 +1,9 @@
+# Local-only files that are not part of the published app
+entries/
+__pycache__/
+Diary PNG/
+diary_app.py
+INSTRUCTIONS.md
+make_shortcut.vbs
+*.pyc
+*.pyo
