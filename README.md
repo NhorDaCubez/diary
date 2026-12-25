@@ -13,7 +13,7 @@ Open [`diary.html`](diary.html) in Chrome, Edge, Firefox, or Safari — no insta
 - **Entries** — browse all saved entries, search by text or date, pick any date, and delete with confirmation.
 - **Export** — save one entry or the whole diary as plain text (`.txt`) or a Word document (`.doc`).
 - **Encrypted backups** — export all entries as a passcode-locked `.json` backup and import it on any device.
-- **Writing comfort** — Paper, Sepia, and Night themes; adjustable text size and line spacing; focus mode; word count.
+- **Writing comfort** — Paper, Sepia, and Night themes; adjustable text size and line spacing; focus mode; word count; no spellcheck underlines, autocorrect, or autocomplete in the editor.
 - **Keyboard sounds** — six synthesized sounds (Soft laptop, Mechanical blue, Mechanical brown, Typewriter, Wooden thock, Bubble pop) with three volume levels. They are generated live with the Web Audio API, so there are no audio files or downloads.
 
 ## Getting started
